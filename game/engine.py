@@ -901,18 +901,34 @@ class GameEngine:
                 
     def game_over(self):
         """Handle game over"""
+        self.leaderboard.add_score(
+            name=self.player.name,
+            score=self.player.total_exp_earned,
+            level=self.player.level,
+            dungeon_level=self.dungeon_level
+        )
+
         print(self.terminal.clear)
         print(self.terminal.red + self.terminal.bold + "GAME OVER" + self.terminal.normal)
         print(f"You reached level {self.player.level}")
-        
-        # Show final stats
+        print(f"Total EXP earned: {self.player.total_exp_earned}")
+        print()
+
+        print(self.terminal.bold + "=== LEADERBOARD ===" + self.terminal.normal)
+        for entry in self.leaderboard.get_top_n(10):
+            print(
+                f"{entry['rank']}. {entry['name']} - "
+                f"{entry['score']} XP "
+                f"(Lv {entry['level']}, Dungeon {entry['dungeon_level']})"
+            )
+
         equipped = self.player.equipment.get_equipped_items()
         if equipped:
             print("\nFinal Equipment:")
             for slot, item in equipped.items():
                 print(f"  {slot.replace('_', ' ').title()}: {item.name}")
-        
-        print("Press any key to exit...")
+
+        print("\nPress any key to exit...")
         self.terminal.inkey()
         self.running = False
         

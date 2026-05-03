@@ -1,0 +1,23 @@
+[
+  {
+    "name": "asdf",
+    "score": 332,
+    "level": 3,
+    "dungeon_level": 2,
+    "timestamp": "2026-05-03T13:10:49"
+  },
+  {
+    "name": "asd",
+    "score": 57,
+    "level": 1,
+    "dungeon_level": 1,
+    "timestamp": "2026-05-03T13:01:10"
+  },
+  {
+    "name": "asd",
+    "score": 223,
+    "level": 2,
+    "dungeon_level": 1,
+    "timestamp": "2026-05-03T13:08:48"
+  }
+]

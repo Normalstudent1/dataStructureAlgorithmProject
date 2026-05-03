@@ -405,10 +405,12 @@ class Monster:
         damage_result = player.take_damage(final_damage, monster_armor_penetration)
         player_died = damage_result["died"]
         
+        special_effects = chosen_attack.get('special_effects')
+
         # Handle special effects
         effect_description = chosen_attack['description']
-        if chosen_attack['special_effects']:
-            effect_description += self.apply_special_effect(chosen_attack['special_effects'], player)
+        if special_effects:
+            effect_description += self.apply_special_effect(special_effects, player)
         
         # Get deflected damage for return data (UI will handle display)
         deflected = damage_result.get("deflected", 0)
@@ -430,7 +432,7 @@ class Monster:
             "dodged": False,
             "description": effect_description,
             "player_died": player_died,
-            "special_effects": chosen_attack['special_effects']
+            "special_effects": special_effects
         }
         
     def apply_special_effect(self, effect, player):
