@@ -12,6 +12,7 @@ from .combat import CombatManager, COMBAT_ACTIONS
 from .character_creation import CharacterCreator
 from .level_up_ui import LevelUpUI
 from .terminal_utils import normal_input_mode
+from .leaderboard import Leaderboard
 import random
 
 
@@ -36,6 +37,9 @@ class GameEngine:
         self.combat_manager = CombatManager()
         self.combat_messages = []
         self.character_creator = None
+        self.undo_stack = []
+        self.max_undo = 100
+        self.leaderboard = Leaderboard()
 
 
 
@@ -174,6 +178,9 @@ class GameEngine:
         if key.lower() == 'q':
             self.running = False
             return
+        elif key.lower() == 'z':
+            self.undo_last_action()
+            return
         elif key.lower() == 'i':
             self.show_inventory()
             self.needs_render = True
@@ -250,6 +257,7 @@ class GameEngine:
 
         # Try to move player
         if self.can_move_to(new_x, new_y):
+            self.save_undo_state()
             self.player.move(new_x, new_y)
 
         # 현재 레벨(문 방 포함)에 맞춰 몬스터 AI 실행
@@ -303,6 +311,7 @@ class GameEngine:
                         return
     
     def enter_door_room(self, door_x, door_y):
+        self.save_undo_state()
         """Enter a door room"""
         door_key = f"{door_x},{door_y}"
         
@@ -331,6 +340,7 @@ class GameEngine:
     def exit_door_room(self):
         """Exit the current door room"""
         if self.current_door_room:
+            self.save_undo_state()
             # Return player to door position on main level
             self.player.move(self.current_door_room.door_x, self.current_door_room.door_y)
             
@@ -485,6 +495,7 @@ class GameEngine:
         
         # Now render the new level
         self.needs_render = True
+        self.undo_stack.clear()
     
     def spawn_enemies_for_level(self, dungeon_level):
 
@@ -1077,3 +1088,58 @@ class GameEngine:
             combat_start_msg = self.combat_manager.start_combat(self.player, adjacent_enemies)
             self.combat_messages.append({"type": "system", "message": combat_start_msg})
             self.needs_render = True
+    
+    def save_undo_state(self):
+        snapshot = {
+            "player_x": self.player.x,
+            "player_y": self.player.y,
+            "in_door_room": self.in_door_room,
+            "current_door_room": self.current_door_room,
+            "awaiting_stairs_confirmation": self.awaiting_stairs_confirmation,
+        }
+
+        # Optional: if overworld monster AI is enabled later, restore enemy positions too
+        snapshot["enemy_positions"] = [
+            (enemy, enemy.x, enemy.y) for enemy in self.enemy_manager.enemies
+        ]
+
+        self.undo_stack.append(snapshot)
+
+        if len(self.undo_stack) > self.max_undo:
+            self.undo_stack.pop(0)
+    
+    def undo_last_action(self):
+        """Restore the previous exploration state."""
+        if self.combat_manager.in_combat:
+            self.combat_messages.append({
+                "type": "system",
+                "message": "Cannot undo during combat!"
+            })
+            self.needs_render = True
+            return
+
+        if not self.undo_stack:
+            self.combat_messages.append({
+                "type": "system",
+                "message": "Nothing to undo."
+            })
+            self.needs_render = True
+            return
+
+        snapshot = self.undo_stack.pop()
+
+        self.player.move(snapshot["player_x"], snapshot["player_y"])
+        self.in_door_room = snapshot["in_door_room"]
+        self.current_door_room = snapshot["current_door_room"]
+        self.awaiting_stairs_confirmation = snapshot["awaiting_stairs_confirmation"]
+
+        # Optional: restore monster positions too
+        for enemy, x, y in snapshot["enemy_positions"]:
+            enemy.x = x
+            enemy.y = y
+
+        self.combat_messages.append({
+            "type": "system",
+            "message": "Undid last action."
+        })
+        self.needs_render = True

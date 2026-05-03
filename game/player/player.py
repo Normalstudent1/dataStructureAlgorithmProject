@@ -70,6 +70,8 @@ class Player:
         # Starting item
         self.starting_item = None
 
+        self.total_exp_earned = 0
+
     # ---- class/archetype & allocation hooks ----
     def set_class(self, class_name):
         self.archetype = class_name
@@ -222,6 +224,7 @@ class Player:
             multiplier = 2 ** level_difference
             amount = int(amount * multiplier)
         
+        self.total_exp_earned += amount
         self.exp += amount
         leveled_up = False
         while self.exp >= self.exp_to_next:
